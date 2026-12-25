@@ -1,0 +1,114 @@
+# A `v*` tag builds the signed APK from the tagged tree and attaches it to a
+# GitHub release. A manual run does the same without signing or publishing.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag, app version and changelog must agree
+        id: version
+        run: |
+          set -eu
+          version=$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "tag $GITHUB_REF_NAME does not match versionName $version" >&2
+            exit 1
+          fi
+          mkdir dist
+          awk -v v="$version" '/^## /{on = ($2 == "[" v "]"); next} on' CHANGELOG.md > release-notes.md
+          grep -q '[^[:space:]]' release-notes.md || { echo "CHANGELOG.md has no entry for $version" >&2; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore the release key
+        if: github.ref_type == 'tag'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          set -eu
+          [ -n "$KEYSTORE_BASE64" ] || { echo "RELEASE_KEYSTORE_BASE64 is not set" >&2; exit 1; }
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+          echo "RELEASE_KEYSTORE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+
+      - name: Test and build
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: ./gradlew :signer:test :wallet:test :app:lintRelease :app:assembleRelease
+
+      - name: Remove the release key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.p12"
+
+      - name: Check the signature and name the file
+        run: |
+          set -eu
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$apksigner" verify --print-certs "$apk" | tee certs.txt
+          if [ "$GITHUB_REF_TYPE" = tag ] && grep -q 'CN=Android Debug' certs.txt; then
+            echo "a release must not carry the debug key" >&2
+            exit 1
+          fi
+          cp "$apk" "dist/doubleseal-${{ steps.version.outputs.version }}.apk"
+          cd dist && sha256sum -- * | tee SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            dist/
+            release-notes.md
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag' && github.repository == 'armaxlab/doubleseal'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write      # create the release and upload its assets
+      id-token: write      # sign the build provenance attestation
+      attestations: write  # record it
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+
+      - run: sha256sum -c SHA256SUMS
+        working-directory: dist
+
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*.apk
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "DoubleSeal ${{ needs.build.outputs.version }}" \
+            --notes-file release-notes.md \
+            --verify-tag \
+            dist/*
