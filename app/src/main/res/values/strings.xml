@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DoubleSeal</string>
+
+    <string name="welcome_title">Two signatures on every payment</string>
+    <string name="welcome_body">One key is Ed25519, which Stellar uses today. The other is ML-DSA, which is built to resist quantum computers. The account refuses a payment unless both have signed it.</string>
+    <string name="welcome_limits">This preview runs on the Stellar testnet, with coins that have no value. Both keys stay on this phone, and uninstalling the app loses them.</string>
+    <string name="create_account">Create testnet account</string>
+
+    <string name="balance">Balance</string>
+    <string name="amount_xlm">%1$s XLM</string>
+    <string name="account_address">Account address</string>
+    <string name="copy">Copy</string>
+    <string name="add_test_xlm">Add 100 test XLM</string>
+    <string name="seal_ed25519">Ed25519</string>
+    <string name="seal_ed25519_role">Ordinary key</string>
+    <string name="seal_ml_dsa">ML-DSA-65</string>
+    <string name="seal_ml_dsa_role">Quantum-safe key</string>
+
+    <string name="send">Send</string>
+    <string name="destination">To (G… or C… address)</string>
+    <string name="destination_invalid">Not a valid Stellar address</string>
+    <string name="amount">Amount in XLM</string>
+    <string name="amount_invalid">Enter an amount such as 1.5</string>
+    <string name="amount_too_large">More than the balance</string>
+    <string name="review_payment">Review payment</string>
+
+    <string name="test_title">Try it with one signature</string>
+    <string name="test_body">Sends 1 XLM signed by a single key. The account should refuse it.</string>
+    <string name="test_ed25519">Ed25519 only</string>
+    <string name="test_ml_dsa">ML-DSA only</string>
+
+    <string name="approve_title">Approve this payment?</string>
+    <string name="approve_source">Read from the data your keys will sign.</string>
+    <string name="to">To</string>
+    <string name="from">From</string>
+    <string name="network">Network</string>
+    <string name="network_testnet">Stellar testnet</string>
+    <string name="signing_with">Signing with</string>
+    <string name="approve">Approve and sign</string>
+    <string name="reject">Reject</string>
+
+    <string name="paid_title">Payment sent</string>
+    <string name="paid_body">Both signatures were verified on the network. Fee: %1$s XLM.</string>
+    <string name="view_transaction">View transaction</string>
+    <string name="refused_title">Refused by the account</string>
+    <string name="refused_body">One signature is not enough. No coins moved.</string>
+    <string name="failed_title">Something went wrong</string>
+    <string name="failed_offline">No connection to the Stellar testnet. Check the internet connection and try again.</string>
+    <string name="dismiss">Close</string>
+    <string name="retry">Try again</string>
+
+    <string name="working_open">Opening the account</string>
+    <string name="working_fund">Getting test XLM</string>
+    <string name="working_create">Creating the account on the network</string>
+    <string name="working_prepare">Preparing the payment</string>
+    <string name="working_send">Signing and sending</string>
+</resources>

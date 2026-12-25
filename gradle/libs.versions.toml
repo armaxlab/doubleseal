@@ -4,12 +4,33 @@ stellar = "1.21.0"
 coroutines = "1.10.2"
 bouncycastle = "1.85.2"
 slf4j = "2.0.17"
+pq-mobile = "1.0.1"
+jna = "5.18.1"
+agp = "8.13.2"
+compose-bom = "2025.12.01"
+activity = "1.12.2"
+lifecycle = "2.10.0"
+junit = "4.13.2"
+androidx-test-runner = "1.7.0"
+androidx-test-ext-junit = "1.3.0"
 
 [libraries]
 stellar-sdk = { module = "com.soneso.stellar:stellar-sdk", version.ref = "stellar" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 bouncycastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
 slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }
+pq-mobile = { module = "io.github.armaxlab.pq-mobile:pq-mobile-android", version.ref = "pq-mobile" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "compose-bom" }
+compose-material3 = { module = "androidx.compose.material3:material3" }
+activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+junit = { module = "junit:junit", version.ref = "junit" }
+androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidx-test-runner" }
+androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidx-test-ext-junit" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+android-application = { id = "com.android.application", version.ref = "agp" }
