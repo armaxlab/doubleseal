@@ -1,0 +1,11 @@
+[versions]
+kotlin = "2.3.20"
+stellar = "1.21.0"
+coroutines = "1.10.2"
+
+[libraries]
+stellar-sdk = { module = "com.soneso.stellar:stellar-sdk", version.ref = "stellar" }
+coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
