@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "doubleseal"
 
-include(":signer")
+include(":signer", ":wallet", ":demo")
