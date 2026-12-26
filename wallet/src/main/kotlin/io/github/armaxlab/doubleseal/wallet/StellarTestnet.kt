@@ -21,8 +21,8 @@ import kotlin.io.encoding.Base64
 
 private const val RPC_URL = "https://soroban-testnet.stellar.org"
 
-/** Submits contract calls to the Stellar testnet. [feePayer] is an ordinary account that pays the fees. */
-class StellarTestnet(val feePayer: KeyPair) : AutoCloseable {
+/** Submits contract calls to the Stellar testnet. [feePayer] is the ordinary account (G...) that pays the fees. */
+class StellarTestnet(val feePayer: String) : AutoCloseable {
     private val server = SorobanServer(RPC_URL)
 
     val network: Network = Network.TESTNET
@@ -35,9 +35,9 @@ class StellarTestnet(val feePayer: KeyPair) : AutoCloseable {
     /** Gives the fee payer testnet XLM if it does not exist yet. */
     suspend fun fundFeePayer() {
         try {
-            server.getAccount(feePayer.getAccountId())
+            server.getAccount(feePayer)
         } catch (_: AccountNotFoundException) {
-            check(FriendBot.fundTestnetAccount(feePayer.getAccountId())) { "Friendbot did not fund the fee payer" }
+            check(FriendBot.fundTestnetAccount(feePayer)) { "Friendbot did not fund the fee payer" }
         }
     }
 
@@ -49,12 +49,12 @@ class StellarTestnet(val feePayer: KeyPair) : AutoCloseable {
         ) != null
 
     /** Creates a contract from code that is already on the network and returns its address. */
-    suspend fun deploy(wasmHash: String, constructorArgs: List<SCValXdr>, salt: ByteArray): String =
+    suspend fun deploy(wasmHash: String, constructorArgs: List<SCValXdr>, salt: ByteArray, payer: KeyPair): String =
         ContractClient.deployFromWasmId(
             wasmId = wasmHash,
             constructorArgs = constructorArgs,
-            source = feePayer.getAccountId(),
-            signer = feePayer,
+            source = feePayer,
+            signer = payer,
             network = network,
             rpcUrl = RPC_URL,
             salt = salt,
@@ -62,9 +62,9 @@ class StellarTestnet(val feePayer: KeyPair) : AutoCloseable {
         ).contractId
 
     /** Moves XLM out of the fee payer. */
-    suspend fun deposit(to: String, stroops: Long): Receipt {
-        val call = transfer(feePayer.getAccountId(), to, stroops)
-        return send(call, authorizations(call))
+    suspend fun deposit(to: String, stroops: Long, payer: KeyPair): Receipt {
+        val call = transfer(feePayer, to, stroops)
+        return send(call, authorizations(call), payer)
     }
 
     suspend fun transfer(from: String, to: String, stroops: Long): InvokeHostFunctionOperation =
@@ -93,13 +93,17 @@ class StellarTestnet(val feePayer: KeyPair) : AutoCloseable {
     suspend fun expirationLedger(): UInt = (server.getLatestLedger().sequence + 100).toUInt()
 
     /**
-     * Sends [call] with [signed] entries. It is simulated once more first,
-     * because only a run with signatures executes `__check_auth` and reports
-     * the resources it needs.
+     * Sends [call] with [signed] entries; [payer] is the key of [feePayer]. The
+     * call is simulated once more first, because only a run with signatures
+     * executes `__check_auth` and reports the resources it needs.
      */
-    suspend fun send(call: InvokeHostFunctionOperation, signed: List<SorobanAuthorizationEntryXdr>): Receipt {
+    suspend fun send(
+        call: InvokeHostFunctionOperation,
+        signed: List<SorobanAuthorizationEntryXdr>,
+        payer: KeyPair,
+    ): Receipt {
         val prepared = server.prepareTransaction(build(InvokeHostFunctionOperation(call.hostFunction, signed)))
-        prepared.sign(feePayer)
+        prepared.sign(payer)
         val sent = server.sendTransaction(prepared)
         check(sent.status == SendTransactionStatus.PENDING) { "Not accepted: ${sent.status} ${sent.errorResultXdr}" }
         val hash = checkNotNull(sent.hash)
@@ -112,7 +116,7 @@ class StellarTestnet(val feePayer: KeyPair) : AutoCloseable {
     override fun close(): Unit = server.close()
 
     private suspend fun build(operation: InvokeHostFunctionOperation): Transaction =
-        TransactionBuilder(server.getAccount(feePayer.getAccountId()), network)
+        TransactionBuilder(server.getAccount(feePayer), network)
             .setBaseFee(100)
             .addOperation(operation)
             .setTimeout(120L)

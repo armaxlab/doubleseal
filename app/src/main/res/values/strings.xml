@@ -4,8 +4,23 @@
 
     <string name="welcome_title">Two signatures on every payment</string>
     <string name="welcome_body">One key is Ed25519, which Stellar uses today. The other is ML-DSA, which is built to resist quantum computers. The account refuses a payment unless both have signed it.</string>
-    <string name="welcome_limits">This preview runs on the Stellar testnet, with coins that have no value. Both keys stay on this phone, and uninstalling the app loses them.</string>
+    <string name="welcome_limits">This preview runs on the Stellar testnet, with coins that have no value.</string>
     <string name="create_account">Create testnet account</string>
+
+    <string name="restore_title">Already have an account?</string>
+    <string name="restore_words">Your 24 recovery words</string>
+    <string name="restore">Restore account</string>
+
+    <string name="phrase_new_title">Write down these 24 words</string>
+    <string name="phrase_title">Your 24 recovery words</string>
+    <string name="phrase_body">Both keys come from these words. They are the only way back to the account if you lose this phone, and anyone who reads them can take the coins.</string>
+    <string name="phrase_new_done">I have written them down</string>
+    <string name="phrase_show">Show recovery words</string>
+
+    <string name="unlock_title">Confirm that it is you</string>
+    <string name="unlock_subtitle">DoubleSeal is about to use your keys</string>
+    <string name="no_lock_title">This phone has no screen lock</string>
+    <string name="no_lock_body">Anyone who holds it can pay from your account. With a screen lock, every payment asks for your fingerprint, face or PIN.</string>
 
     <string name="balance">Balance</string>
     <string name="amount_xlm">%1$s XLM</string>
@@ -46,10 +61,14 @@
     <string name="refused_title">Refused by the account</string>
     <string name="refused_body">One signature is not enough. No coins moved.</string>
     <string name="failed_title">Something went wrong</string>
-    <string name="failed_offline">No connection to the Stellar testnet. Check the internet connection and try again.</string>
-    <string name="dismiss">Close</string>
+    <string name="problem_offline">No connection to the Stellar testnet. Check the internet connection and try again.</string>
+    <string name="problem_phrase">These are not 24 valid recovery words. Check the spelling and the order.</string>
+    <string name="problem_locked">The confirmation ran out. Try again.</string>
+    <string name="problem_keys_lost">The screen lock of this phone was removed, so Android deleted the key that protected your account. Restore the account with your 24 words.</string>
+    <string name="close">Close</string>
     <string name="retry">Try again</string>
 
+    <string name="working_keys">Preparing your keys</string>
     <string name="working_open">Opening the account</string>
     <string name="working_fund">Getting test XLM</string>
     <string name="working_create">Creating the account on the network</string>

@@ -61,19 +61,19 @@ public object MlDsaAuth {
         val signature = signer.checkedSign(digest, format.context)
         return SmartAccountAuth.addRawSignatureMapEntry(
             entry = entry.withExpiration(expirationLedger),
-            signerKey = externalSigner(signer, verifier).toScVal(),
+            signerKey = externalSigner(signer.publicKey, verifier).toScVal(),
             signatureValue = Scv.toBytes(format.encode(signer.publicKey, signature)),
             contextRuleIds = contextRuleIds,
         )
     }
 
     /**
-     * The on-chain identity of [signer] on an OpenZeppelin smart account. The
+     * The on-chain identity of an ML-DSA key on an OpenZeppelin smart account. The
      * key data is the SHA-256 of the public key, because the account accepts at
      * most 256 bytes and the key itself is larger.
      */
-    public fun externalSigner(signer: MlDsaSigner, verifier: String): ExternalSigner =
-        ExternalSigner(verifier, MessageDigest.getInstance("SHA-256").digest(signer.publicKey))
+    public fun externalSigner(publicKey: ByteArray, verifier: String): ExternalSigner =
+        ExternalSigner(verifier, MessageDigest.getInstance("SHA-256").digest(publicKey))
 
     private suspend fun MlDsaSigner.checkedSign(message: ByteArray, context: ByteArray): ByteArray {
         check(publicKey.size == parameterSet.publicKeySize) {

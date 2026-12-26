@@ -5,11 +5,10 @@ import io.github.armaxlab.doubleseal.signer.MlDsaSigner
 import uniffi.pq_mobile_ffi.mldsa65PublicKey
 import uniffi.pq_mobile_ffi.mldsa65Sign
 
-/** The ML-DSA-65 key of [vault], used through pq-mobile. */
-class PqMobileSigner(private val vault: KeyVault) : MlDsaSigner {
+/** The ML-DSA-65 key of [seed], used through pq-mobile. */
+class PqMobileSigner(private val seed: ByteArray) : MlDsaSigner {
     override val parameterSet = MlDsaParameterSet.ML_DSA_65
-    override val publicKey: ByteArray = vault.withMlDsaSeed(::mldsa65PublicKey)
+    override val publicKey: ByteArray = mldsa65PublicKey(seed)
 
-    override suspend fun sign(message: ByteArray, context: ByteArray): ByteArray =
-        vault.withMlDsaSeed { mldsa65Sign(it, message, context) }
+    override suspend fun sign(message: ByteArray, context: ByteArray): ByteArray = mldsa65Sign(seed, message, context)
 }
