@@ -1,7 +1,9 @@
 package io.github.armaxlab.doubleseal.app
 
 import android.content.ClipData
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -29,10 +31,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -48,6 +52,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.github.armaxlab.doubleseal.wallet.Seal
 import io.github.armaxlab.doubleseal.wallet.Xlm
 import kotlinx.coroutines.launch
@@ -57,9 +62,9 @@ private const val EXPLORER = "https://stellar.expert/explorer/testnet"
 @Composable
 fun WalletApp(wallet: WalletViewModel) {
     val state = wallet.state
-    val approval = state.approval
-    // A new scroll position for the approval, so that it always opens at the amount.
-    val scroll = key(approval) { rememberScrollState() }
+    val question = state.question.takeIf { it != Question.Unlock }
+    // A new scroll position for each question, so that it always opens at the top.
+    val scroll = key(question) { rememberScrollState() }
     LaunchedEffect(state.working != null) { scroll.animateScrollTo(0) }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -67,7 +72,8 @@ fun WalletApp(wallet: WalletViewModel) {
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             when {
-                approval != null -> ApprovalScreen(approval, wallet::answerApproval)
+                question is Question.Approve -> ApprovalScreen(question, wallet::answer)
+                question is Question.WriteDown -> PhraseScreen(question, wallet::answer)
                 state.address != null -> HomeScreen(state, state.address, wallet)
                 else -> WelcomeScreen(state, wallet)
             }
@@ -77,6 +83,9 @@ fun WalletApp(wallet: WalletViewModel) {
 
 @Composable
 private fun WelcomeScreen(state: UiState, wallet: WalletViewModel) {
+    // Kept here so that a typo does not cost all 24 words. Not saveable: they must
+    // not end up in the saved state of the activity.
+    var words by remember { mutableStateOf("") }
     Spacer(Modifier.height(32.dp))
     SealMark(Modifier.size(width = 112.dp, height = 72.dp))
     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -85,10 +94,60 @@ private fun WelcomeScreen(state: UiState, wallet: WalletViewModel) {
     Muted(stringResource(R.string.welcome_limits))
     Progress(state.working)
     state.outcome?.let { OutcomeCard(it, onDismiss = null) }
-    if (state.working == null) {
-        Button(onClick = wallet::open, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(if (state.outcome == null) R.string.create_account else R.string.retry))
+    if (state.working != null) return
+    if (wallet.hasKeys) {
+        Button(onClick = wallet::open, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.retry)) }
+        return
+    }
+    NoScreenLockPanel(wallet)
+    Button(onClick = wallet::create, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.create_account)) }
+    RestorePanel(words, onChange = { words = it }, onRestore = { wallet.restore(words) })
+}
+
+@Composable
+private fun RestorePanel(words: String, onChange: (String) -> Unit, onRestore: () -> Unit) {
+    Panel {
+        Title(R.string.restore_title)
+        OutlinedTextField(
+            value = words,
+            onValueChange = onChange,
+            label = { Text(stringResource(R.string.restore_words)) },
+            // The password type keeps keyboards from learning the words.
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
+            minLines = 3,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedButton(onClick = onRestore, enabled = words.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.restore))
         }
+    }
+    if (words.isNotEmpty()) HideFromScreenshots()
+}
+
+@Composable
+private fun PhraseScreen(phrase: Question.WriteDown, onAnswer: (Boolean) -> Unit) {
+    HideFromScreenshots()
+    BackHandler { if (!phrase.isNew) onAnswer(true) }
+    Text(
+        stringResource(if (phrase.isNew) R.string.phrase_new_title else R.string.phrase_title),
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.SemiBold,
+    )
+    Text(stringResource(R.string.phrase_body))
+    Panel {
+        val rows = (phrase.words.size + 1) / 2
+        Row {
+            for (column in phrase.words.withIndex().chunked(rows)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for ((index, word) in column) {
+                        Text("${index + 1}".padStart(2) + "  $word", fontFamily = FontFamily.Monospace)
+                    }
+                }
+            }
+        }
+    }
+    Button(onClick = { onAnswer(true) }, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(if (phrase.isNew) R.string.phrase_new_done else R.string.close))
     }
 }
 
@@ -101,6 +160,7 @@ private fun HomeScreen(state: UiState, address: String, wallet: WalletViewModel)
     }
     Progress(state.working)
     state.outcome?.let { OutcomeCard(it, wallet::dismissOutcome) }
+    NoScreenLockPanel(wallet)
 
     Panel {
         Muted(stringResource(R.string.balance))
@@ -132,6 +192,7 @@ private fun HomeScreen(state: UiState, address: String, wallet: WalletViewModel)
             }
         }
     }
+    TextButton(onClick = wallet::showPhrase, enabled = idle) { Text(stringResource(R.string.phrase_show)) }
 }
 
 @Composable
@@ -176,7 +237,7 @@ private fun SendPanel(balance: Long, idle: Boolean, onReview: (String, Long) -> 
 }
 
 @Composable
-private fun ApprovalScreen(approval: Approval, onAnswer: (Boolean) -> Unit) {
+private fun ApprovalScreen(approval: Question.Approve, onAnswer: (Boolean) -> Unit) {
     BackHandler { onAnswer(false) }
     val payment = approval.payment
     Text(stringResource(R.string.approve_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
@@ -207,7 +268,7 @@ private fun OutcomeCard(outcome: Outcome, onDismiss: (() -> Unit)?) {
     val (title, body) = when (outcome) {
         is Outcome.Paid -> R.string.paid_title to stringResource(R.string.paid_body, Xlm.format(outcome.fee))
         Outcome.Refused -> R.string.refused_title to stringResource(R.string.refused_body)
-        Outcome.Offline -> R.string.failed_title to stringResource(R.string.failed_offline)
+        is Outcome.Problem -> R.string.failed_title to stringResource(outcome.text)
         is Outcome.Failed -> R.string.failed_title to outcome.message
     }
     Panel {
@@ -227,8 +288,36 @@ private fun OutcomeCard(outcome: Outcome, onDismiss: (() -> Unit)?) {
                     Text(stringResource(R.string.view_transaction))
                 }
             }
-            onDismiss?.let { TextButton(onClick = it) { Text(stringResource(R.string.dismiss)) } }
+            onDismiss?.let { TextButton(onClick = it) { Text(stringResource(R.string.close)) } }
         }
+    }
+}
+
+@Composable
+private fun NoScreenLockPanel(wallet: WalletViewModel) {
+    var locked by remember { mutableStateOf(wallet.hasScreenLock) }
+    LifecycleResumeEffect(wallet) {
+        locked = wallet.hasScreenLock
+        onPauseOrDispose {}
+    }
+    if (locked) return
+    Panel {
+        Text(
+            stringResource(R.string.no_lock_title),
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Text(stringResource(R.string.no_lock_body))
+    }
+}
+
+/** Keeps the recovery words out of screenshots, recordings and the list of recent apps. */
+@Composable
+private fun HideFromScreenshots() {
+    val window = LocalActivity.current?.window
+    DisposableEffect(window) {
+        window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
     }
 }
 

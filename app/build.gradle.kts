@@ -14,8 +14,8 @@ android {
 
     defaultConfig {
         applicationId = "io.github.armaxlab.doubleseal"
-        // Adaptive icons and the Stellar SDK; pq-mobile itself needs API 23.
-        minSdk = 26
+        // The first version with the system's own biometric prompt; pq-mobile itself needs API 23.
+        minSdk = 28
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
@@ -65,6 +65,9 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    implementation(libs.biometric)
+    // Biometric asks for a version that is too old for activity-compose.
+    implementation(libs.fragment)
     implementation(libs.lifecycle.viewmodel.compose)
 
     androidTestImplementation(libs.junit)
