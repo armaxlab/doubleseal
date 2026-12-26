@@ -5,3 +5,4 @@ target/
 local.properties
 *.jks
 *.keystore
+*.p12

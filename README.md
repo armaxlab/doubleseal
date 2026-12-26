@@ -52,8 +52,13 @@ phone.
 
 ### The app
 
-Install the APK from the releases page, or build it with the Android SDK
-(platform 36):
+Install the APK from the
+[latest release](https://github.com/armaxlab/doubleseal/releases/latest). It is
+built and signed by [a workflow](.github/workflows/release.yml) in this
+repository, which you can check with
+`gh attestation verify doubleseal-0.1.0.apk -R armaxlab/doubleseal`.
+
+Or build it with the Android SDK (platform 36):
 
 ```sh
 ./gradlew :app:assembleRelease
