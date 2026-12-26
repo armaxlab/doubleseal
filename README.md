@@ -12,6 +12,8 @@ it is about to sign. 24 words bring the account back on another phone.
 
 ![Approving a payment, a payment with one signature being refused, and a payment with both signatures sent](docs/app.png)
 
+[Watch the demo](docs/demo.mp4): 59 seconds, no sound, recorded on a phone.
+
 **Testnet only.** See [what it protects against](#what-it-protects-against).
 
 This is independent software, not affiliated with, sponsored or endorsed by the
